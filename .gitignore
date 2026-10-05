@@ -1,0 +1,44 @@
+
+# reference:
+# https://dev.to/charan_gutti_cf60c6185074/mastering-gitignore-keep-your-git-repo-clean-and-professional-c3h
+
+# Environment variables — NEVER commit API keys
+.env
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Virtual environment
+venv/
+env/
+drift_agent_1/
+
+# Cached data — large files, regenerated on demand
+data/cache/
+
+# Trained models — large binary files
+model/saved_model.pkl
+model/model_strategy_*.pkl
+model/performance_history.json
+model/baseline_info.json
+model/holdout_df.parquet
+
+# Agent runtime files — generated during runs
+agent/briefings/
+agent/pending_approval.json
+monitoring/reports/
+
+# MLflow
+mlruns/
+
+# macOS
+.DS_Store
+
+# VSCode
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
