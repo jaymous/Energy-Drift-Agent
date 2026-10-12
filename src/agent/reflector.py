@@ -12,10 +12,9 @@ This is where the agent cloes the loop and hands control back to human.
 """
 
 import json
-import os
+from typing import Optional
 
-import requests
-
+from agent.diagnoser import DriftReport
 from agent.executor import ExperimentResult
 from utils import NumpyEncoder, call_llm
 
@@ -56,7 +55,7 @@ def reflect(
     plan: dict,
     experiment_results: list[ExperimentResult],
     drift_report: DriftReport,
-    baseline_mae: float,
+    baseline_mae: Optional[float] = None,
 ) -> dict:
     """
     Step 4 of the agent loop.
@@ -88,7 +87,16 @@ def reflect(
         experiment_results[0] if experiment_results else None,
     )
     if rec_exp:
-        reflection["recommended_config_changes"] = r
+        reflection["recommended_config_changes"] = rec_exp.config_changes
+        reflection["recommended_full_config"] = rec_exp.full_config
+        reflection["recommended_strategy_name"] = rec_exp.strategy_name
+
+    print(f"[reflector] Headline: {reflection.get('headline')}")
+    print(
+        f"[reflector] Recommended strategy: {reflection.get('recommended_strategy_id')}"
+    )
+    print(f"[reflector] Improved: {reflection.get('improved')}")
+    return reflection
 
 
 def _parse(raw: str) -> dict:
@@ -102,7 +110,21 @@ def _parse(raw: str) -> dict:
     return json.loads(cleaned)
 
 
-def _fallback_reflection(results: List[ExperimentResult], baseline_mae: float) -> dict:
+def _format_results(results: list[ExperimentResult]) -> str:
+    lines = []
+    for r in results:
+        lines.append(
+            f"Strategy {r.strategy_id} — {r.strategy_name}\n"
+            f"  Config changes: {json.dumps(r.config_changes, indent=2, cls=NumpyEncoder)}\n"
+            f"  MAE:  {r.eval_result.mae:.1f} MW\n"
+            f"  RMSE: {r.eval_result.rmse:.1f} MW\n"
+            f"  R²:   {r.eval_result.r2:.4f}\n"
+            f"  MAPE: {r.eval_result.mape:.2f}%\n"
+        )
+    return "\n".join(lines)
+
+
+def _fallback_reflection(results: list[ExperimentResult], baseline_mae: float) -> dict:
     valid = [r for r in results if r.eval_result.mae < 9000]
 
     if not valid:

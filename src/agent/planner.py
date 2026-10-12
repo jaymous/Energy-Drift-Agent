@@ -28,9 +28,6 @@ Rationale behind various parameters:
 """
 
 import json
-import os
-
-import requests
 
 from model.trainer import load_config
 from monitoring.drift_detector import DriftReport

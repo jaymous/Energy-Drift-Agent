@@ -16,6 +16,7 @@ Sequence:
 import json
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
 import pandas as pd
 
@@ -152,7 +153,7 @@ def run_overnight_loop(
     run_log["drift_report"] = drift_report.to_dict()
     run_log["baseline_mae"] = baseline_mae
 
-    if not drift_report.data_drifted:
+    if not drift_report.dataset_drifted:
         print("\n[loop] No signficant drift detected. Loop complete.")
         run_log["status"] = "no_drift"
         run_log["completed_at"] = datetime.now().isoformat()
@@ -162,7 +163,7 @@ def run_overnight_loop(
     # -- Step 1: Diagnose ------------------
     print("\n[loop] Step 1: Diagnose")
     diagnosis = diagnose(drift_report)
-    run_log["step"]["dianogsis"] = diagnosis
+    run_log["step"]["diagnosis"] = diagnosis
 
     # Hard stop for quality issues
     if diagnosis.get("drift_type") == "data_quality":

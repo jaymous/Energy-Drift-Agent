@@ -11,10 +11,7 @@ before committing to a diagnosis.
 """
 
 import json
-import os
 from typing import Optional
-
-import requests
 
 from monitoring.drift_detector import DriftReport
 from utils import call_llm

@@ -12,7 +12,6 @@ The planner has decided WHAT to try. The executor runs each experiment:
 The LLM's jon ended at planning. this module just executes accordingly.
 """
 
-import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -160,25 +159,85 @@ def apply_winning_strategy(winning_result: ExperimentResult, train_df: pd.DataFr
     print("[executor] Production model updated.")
 
 
+# this function is now replaced by the new _git_commit function below that handles branch switching and creation
+# def _git_commit(message: str):
+#     """
+#     Auto-commits train_config.json to git - the experiment audit trail.
+#     """
+#     try:
+#         subprocess.run(
+#             ["git", "add", "train_config.json"], check=True, capture_output=True
+#         )
+#         subprocess.run(
+#             ["git", "commit", "-m", f"[agent] {message}"],
+#             check=True,
+#             capture_output=True,
+#         )
+#     except subprocess.CalledProcessError as e:
+#         print(
+#             f"[executor] Git is not initialised or no changes have occured resulting in error {e}"
+#         )
+#         # may want to handle the git initialisation exception by initialising - but need to catch that
+#         # specific error
+
+
 def _git_commit(message: str):
     """
-    Auto-commits train_config.json to git - the experiment audit trail.
+    Auto-commits train_config.json to git - the experiment audit trail..
+    Carries the agent's config changes
+    to the 'agent-runs' branch, commits them, and safely returns the human
+    developer to their original branch.
     """
+    config_file = "train_config.json"
+    agent_branch = "agent-runs"
+
+    # 1. Find out what branch the human is currently sitting on (e.g., 'main' or 'dev)
+    curr_branch = subprocess.run(
+        ["git", "branch", "--show-current"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
     try:
-        subprocess.run(
-            ["git", "add", "train_config.json"], check=True, capture_output=True
-        )
-        subprocess.run(
-            ["git", "commit", "-m", f"[agent] {message}"],
-            check=True,
+        # 2. Switch to the agent branch (If it doesn't exist, create it!)
+        # Because the config file isn't committed yet, Git carries it over to this branch safely.
+        # note that check=False was intentional to handle case where agent_branch doesn't exist
+        # triggering if block that creates the branch
+        result = subprocess.run(
+            ["git", "checkout", agent_branch],
             capture_output=True,
+            check=False,
         )
+        if result.returncode != 0:
+            subprocess.run(
+                ["git", "checkout", "-b", agent_branch], check=True, capture_output=True
+            )
+
+        # 3. Add and Commit the file to the agent branch
+        subprocess.run(["git", "add", config_file], check=True, capture_output=True)
+
+        # We check if there are actually changes to avoid crashing on empty commits
+        diff = subprocess.run(["git", "diff", "--cached", "--quiet"], check=False)
+        if diff.returncode != 0:
+            subprocess.run(
+                ["git", "commit", "-m", f"[agent] {message}"],
+                check=True,
+                capture_output=True,
+            )
+            print(f"[Executor] Agent committed successfully to '{agent_branch}'.")
+        else:
+            print("[Executor] No configuration changes to commit.")
+
     except subprocess.CalledProcessError as e:
-        print(
-            f"[executor] Git is not initialised or no changes have occured resulting in error {e}"
-        )
-        # may want to handle the git initialisation exception by initialising - but need to catch that
-        # specific error
+        print(f"[Executor] Agent commit failed: {e}")
+
+    finally:
+        # 4. ALWAYS switch back to the human's branch, even if the commit fails!
+        if curr_branch and curr_branch != agent_branch:
+            subprocess.run(
+                ["git", "checkout", curr_branch], check=True, capture_output=True
+            )
 
 
 def results_summary(results: list[ExperimentResult]) -> str:
