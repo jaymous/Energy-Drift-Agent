@@ -290,32 +290,3 @@ def log_performance(result: EvalResult, user_tz: str, label: str = ""):
             **result.to_dict(),
         }
     )
-
-
-# Save baseline info
-baseline_mae = result.mae
-
-baseline_info = {
-    "baseline_mae": baseline_mae,
-    "established at": datetime.now(tz=ZoneInfo(user_tz)).isoformat(),
-    "holdout_period": {
-        "start": str(holdout_df["timestamp"].min()),
-        "end": str(holdout_df["timestamp"].max()),
-        "n_rows": len(holdout_df),
-    },
-    "training_period": {
-        "start": str(train_df["timestamp"].min()),
-        "end": str(train_df["timestamp"].max()),
-        "n_rows": len(train_df),
-    },
-    "version": 1,
-}
-with open(BASELINE_INFO_PATH, "w") as f:
-    json.dump(baseline_info, f, indent=2)
-
-print(f"\n[setup] Baseline MAE: {baseline_info['baseline_mae']}")
-print(f"[setup] Holdout saved: {HOLDOUT_PATH}")
-print(f"[setup] Baseline info: {BASELINE_INFO_PATH}")
-print(
-    "\n[setup] Done. Run: python main.py simulate --drift covariate OR label OR concept OR data quality"
-)
