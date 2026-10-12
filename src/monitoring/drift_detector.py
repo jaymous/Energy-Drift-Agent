@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-import numpy as np
 import pandas as pd
 
 REPORTS_PATH = Path("monitoring/reports")
@@ -85,7 +84,7 @@ class DriftReport:
             "drift_share": self.drift_share,
             "n_drifted": self.n_drifted,
             "n_total": self.n_total,
-            "features": [{k: v for k, v in f.__dict__items()} for f in self.features],
+            "features": [{k: v for k, v in f.__dict__.items()} for f in self.features],
             "label_shift": self.label_shift,
             "baseline_mae": self.baseline_mae,
             "current_mae": self.current_mae,
@@ -161,9 +160,9 @@ def _check_data_quality(ref, cur, feature_cols, timestamp) -> Optional[DriftRepo
 def _make_data_quality_report(
     quality_issues: list,
     timestamp: str,
-    feature_cols: list = None,
-    ref: pd.DataFrame = None,
-    cur: pd.DataFrame = None,
+    feature_cols: Optional[list] = None,
+    ref: Optional[pd.DataFrame] = None,
+    cur: Optional[pd.DataFrame] = None,
 ) -> DriftReport:
     """
     Creates a DriftReport specifically for data quality issues.
@@ -270,13 +269,13 @@ def _make_data_quality_report(
 def detect_drift(
     reference: pd.DataFrame,
     current: pd.DataFrame,
-    feature_cols: List[str],
-    ref_target: pd.Series = None,
-    cur_target: pd.Series = None,
-    feature_importances: dict = None,
-    drift_threshold: float = 0.05,
-    baseline_mae: float = None,
-    current_mae: float = None,
+    feature_cols: list[str],
+    ref_target: Optional[pd.Series] = None,
+    cur_target: Optional[pd.Series] = None,
+    feature_importances: Optional[dict] = None,
+    drift_threshold: Optional[float] = 0.05,
+    baseline_mae: Optional[float] = None,
+    current_mae: Optional[float] = None,
 ) -> DriftReport:
     """
     Runs drift detection on feature columns.
@@ -355,7 +354,7 @@ def _ks_fallback(
     for col in feature_cols:
         if col not in ref.columns or col not in cur.columns:
             continue
-        stat, p = ks_2samp(ref[col].dropna(), cur[col].dropna())
+        _, p = ks_2samp(ref[col].dropna(), cur[col].dropna())
         features.append(
             FeatureDrift(
                 name=col,
@@ -391,6 +390,8 @@ def _ks_fallback(
 def _evidently(
     ref, cur, feature_cols, ref_target, cur_target, threshold, timestamp
 ) -> DriftReport:
+    # note that there are newer versions of evidently with different APIs, this was initially using 0.7.2 but has since been downgraded to 0.6.6 due to compatibility issues with how the
+    # current code was written. In the future, we can upgrade to newer versions of of evidently,
     from evidently import ColumnMapping
     from evidently.metric_preset import DataDriftPreset
     from evidently.report import Report
