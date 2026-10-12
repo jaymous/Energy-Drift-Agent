@@ -20,16 +20,16 @@ drift_agent_1/
 data/cache/
 
 # Trained models — large binary files
-model/saved_model.pkl
-model/model_strategy_*.pkl
-model/performance_history.json
-model/baseline_info.json
-model/holdout_df.parquet
+src/model/saved_model.pkl
+src/model/model_strategy_*.pkl
+src/model/performance_history.json
+src/model/baseline_info.json
+src/model/holdout_df.parquet
 
 # Agent runtime files — generated during runs
-agent/briefings/
-agent/pending_approval.json
-monitoring/reports/
+src/agent/briefings/
+src/agent/pending_approval.json
+src/monitoring/reports/
 
 # MLflow
 mlruns/
