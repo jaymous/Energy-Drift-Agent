@@ -1,4 +1,4 @@
-Documenting Limiations of this project:
+Documenting Limitations of this project:
 
 1.  Current implementation uses a fixed feature share threshold (20%) 
     to determine dataset-level drift. A more robust approach would use 
@@ -11,6 +11,10 @@ Documenting Limiations of this project:
     our model to account for such changes in future predictions
 
 2.  Current implementation is completely stateless The agent do not possess memory of past events like retraining, details of drift that
-    occured in the past 
+    had occured previously. 
+
+3. When concept drift occurs, we use really short window to capture the fundamental change in r/s. But this would increase the variance of
+   the model's predictions. We want the model to generalise and not overfit. Therefore, we eventually need to retrain the model on longer horizon
+   future data. (No convo with Claude)
 
     
