@@ -89,7 +89,8 @@ def _fetch_real(start, end, lat, lon) -> pd.DataFrame:
             "timestamp": pd.to_datetime(data["time"]),
             "temperature_c": data["temperature_2m"],
             "wind_speed_kmh": data["wind_speed_10m"],
-            "cloud_cover_pct": data["precipitation",],
+            "cloud_cover_pct": data["cloud_cover"],
+            "precipitation_mm": data["precipitation"],
         }
     )
 
@@ -107,7 +108,7 @@ def _generate_synthetic(start: datetime, end: datetime) -> pd.DataFrame:
     hours = pd.date_range(start=start, end=end, freq="h")
     n = len(hours)
     rng = np.random.RandomState(42)
-    doy = hours.dayofyear
+    day = hours.dayofyear
     hour = hours.hour
 
     # NL annual temperature: cold winter, mild summer, ~10 deg annual mean

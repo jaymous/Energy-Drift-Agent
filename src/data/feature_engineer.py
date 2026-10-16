@@ -10,7 +10,6 @@ Features created:
 - Interaction: temp_x_hour (temperature x hour captures demand-temp interaction)
 """
 
-from datetime import datetime
 from typing import Optional
 
 import numpy as np
@@ -48,7 +47,7 @@ def build_features(
             df["timestamp"].dt.strftime("%Y-%m-%d").isin(holidays).astype(int)
         )
     else:
-        df["holidays"] = 0
+        df["is_holiday"] = 0
 
     # Cyclical encoding for hour and month (preserve periodicity)
     df["hour_sin"] = np.sin(2 * np.pi * df["hour"] / 24)
