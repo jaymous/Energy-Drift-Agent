@@ -8,7 +8,7 @@ Note that ENTSOE API key is freely available to anyone - only a simple sign up i
 """
 
 import os
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -90,15 +90,15 @@ def _fetch_real(
     # and this: https://github.com/EnergieID/entsoe-py/blob/master/entsoe/mappings.py
     """
     try:
-        from entsoe import EntsoePandasClient
+        from entsoe.entsoe import EntsoePandasClient
 
         client = EntsoePandasClient(api_key=api_key)
         start_ts = pd.Timestamp(start, tz=data_tz)
-        end_ts = pd.Timestamp(start, tz=data_tz)
+        end_ts = pd.Timestamp(end, tz=data_tz)
 
         series = client.query_load(country_code, start=start_ts, end=end_ts)
         df = series.reset_index("timestamp", "demand_mw")
-        df["timestamp"] = df["timestamp"].dt.tz_localisze(
+        df["timestamp"] = df["timestamp"].dt.tz_localize(
             None
         )  # remove timezone info, easier to work with the data when merging
         _cache(df)
@@ -125,7 +125,7 @@ def _generate_synthetic(start: datetime, end: datetime) -> pd.DataFrame:
         Dataframe of synthetic data with columns: "timestamp", "demand_dw"
 
     """
-    hours = pd.date_range(start=start, end=end, freq="h")
+    hours = pd.date_range(start=start, end=end, freq="h").tz_localize(None)
     n = len(hours)
 
     hour_of_day = hours.hour

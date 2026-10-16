@@ -63,13 +63,18 @@ def fetch_weather(
 
 
 def _fetch_real(start, end, lat, lon) -> pd.DataFrame:
-    start_str = start.strftime("%Y-%m-%d %H:%M")
-    end_str = end.strftime("%%Y-%m-%d %H:%M")
+    """
+    refer to this for Open-Meteo API docs:
+    # for start_hour variable:
+    https://open-meteo.com/en/docs?timeformat=unixtime&timezone=Europe%2FLondon&past_days=92&hourly=temperature_2m,cloud_cover,rain,soil_temperature_6cm&time_mode=time_interval&start_date=2026-10-06&end_date=2026-10-20#:~:text=06%2D30).-,start_hour,-end_hour%0Astart_minutely_15%0Aend_minutely_15
+    """
+    start_str = start.strftime("%Y-%m-%dT%H:%M")
+    end_str = end.strftime("%Y-%m-%dT%H:%M")
 
     url = (
         f"https://archive-api.open-meteo.com/v1/archive"
         f"?latitude={lat}&longitude={lon}"
-        f"&start_date={start_str}&end_date={end_str}"
+        f"&start_hour={start_str}&end_hour={end_str}"
         f"&hourly=temperature_2m,wind_speed_10m,cloud_cover,precipitation"
         f"&timezone=Europe/Amsterdam"
     )

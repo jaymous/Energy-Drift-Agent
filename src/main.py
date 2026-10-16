@@ -9,14 +9,11 @@ python main.py simulate --drift covariate - inject covariate drift and run full 
 
 import argparse
 import json
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Optional
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from pandas import DataFrame
 from sklearn.model_selection import train_test_split
 
 HOLDOUT_PATH = Path("model/holdout_df.parquet")
@@ -68,13 +65,19 @@ def setup(
     from data.entsoe_fetcher import fetch_demand
     from data.feature_engineer import build_features
     from data.weather_fetcher import fetch_weather
-    from model.trainer import evaluate, log_performance, save_config, train
+    from model.trainer import (
+        DEFAULT_CONFIG,
+        evaluate,
+        log_performance,
+        save_config,
+        train,
+    )
 
-    end = datetime.now(tz=ZoneInfo(user_tz)).replace(second=0, microsecond=0)
+    end = datetime.now(tz=ZoneInfo(user_tz)).replace(minute=0, second=0, microsecond=0)
     end = end.astimezone(ZoneInfo(data_tz))
     start = end - timedelta(days=n_days_history)
 
-    print(f"timezone: {user_tz}, start time: {start}, end time: {end}")
+    print(f"timezone: {data_tz}, start time: {start}, end time: {end}")
     demand_df = fetch_demand(start, end)
     weather_df = fetch_weather(start, end)
     df = build_features(demand_df, weather_df)
@@ -82,9 +85,9 @@ def setup(
 
     # split with reference and current first then train/holdout split
     wdw_start = end - timedelta(days=current_window_days)
+    wdw_start = pd.to_datetime(wdw_start).tz_localize(None)
     ref_df = df[df["timestamp"] < wdw_start].reset_index(drop=True)
     train_df, holdout_df = train_test_split(ref_df, test_size=0.1, shuffle=False)
-
     print(
         f"[setup] Training data:  {len(train_df)} rows "
         f"({train_df['timestamp'].min().date()} → "
