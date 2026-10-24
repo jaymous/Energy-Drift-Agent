@@ -411,7 +411,7 @@ def _evidently(
         # 15% is used because when drift occurs (from inject_drift), more than 15% of features would have distribution shift
         # while if it is data quality issue, only 13.6% of features would have distribution shift
         # data quality shift is handled differently from the other types of drift, please refer to detect_drift function for more info!
-        metrics=[DataDriftPreset(drift_share_threshold=0.15)]
+        metrics=[DataDriftPreset(drift_share=0.15)]
     )  # report setting uses the DataDriftPreset
     report.run(
         reference_data=ref_df, current_data=cur_df, column_mapping=col_map

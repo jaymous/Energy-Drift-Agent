@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from utils import pd_datetime
+
 CACHE_PATH = Path("data/cache/weather_cache.parquet")
 
 # De Bilt - Netherlandsa reference weather station
@@ -35,7 +37,8 @@ def fetch_weather(
     Returns hourly weather data for the given date range.
     Columns: timestamp, temperature_c, wind_speed_kmh, cloud_cover_pct, precipitation_mm
     """
-
+    start = pd_datetime(start)
+    end = pd_datetime(end)
     if use_cache and CACHE_PATH.exists():
         # if cached data is within 2h of `end` datetime, just load cacheed data
         df = pd.read_parquet(CACHE_PATH)

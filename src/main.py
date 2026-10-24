@@ -16,6 +16,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
+from utils import pd_datetime
+
 HOLDOUT_PATH = Path("model/holdout_df.parquet")
 PERMANENT_MODEL_PATH = Path("model/saved_model.pkl")
 BASELINE_INFO_PATH = Path("model/baseline_info.json")
@@ -42,7 +44,7 @@ def setup(
     for evaluation. As time passes, new data streams in and we monitor any changes that occur by evaluating the model's performance
     on the current_data, which is the latest 14 days available, against the baseline MAE that is evaluated on the holdout set.
 
-    Since drift monitoring occurs everyday, then the 14 days window will overlap with the holdout data for a period of time
+    Since drift monitoring occurs everyday, then the 14 days window current data will overlap with the holdout data for a period of time
     until drift monitoring occurs for more than 14 days.
 
     In our case, for demonstration purposes, we would use commands `setup` and `simulate` consecutively. This means that, if we do
@@ -207,14 +209,20 @@ def simulate(
     full_df = build_features(demand_df, weather_df)
 
     # Split into reference and current batches
-    reference_df = full_df[full_df["timestamp"] < cur_start].reset_index(drop=True)
-    current_base = full_df[full_df["timestamp"] >= cur_start].reset_index(drop=True)
+    reference_df = full_df[full_df["timestamp"] < pd_datetime(cur_start)].reset_index(
+        drop=True
+    )
+    current_base = full_df[full_df["timestamp"] >= pd_datetime(cur_start)].reset_index(
+        drop=True
+    )
 
     # Inject drift into current data
     current_df = inject_drift(current_base, drift_type=drift_type)
 
     # Holdout from reference (last 10%)
-    _, holdout_df = train_test_split(reference_df, test_size=0.1, shuffle=False)
+    _, holdout_df = train_test_split(
+        reference_df, test_size=0.1, train_size=0.9, shuffle=False
+    )
 
     # Run the full overnight agent loop
     run_log = run_overnight_loop(
@@ -265,8 +273,12 @@ def monitor(
     full_df = build_features(demand_df, weather_df)
 
     # Split into reference and current batches
-    reference_df = full_df[full_df["timestamp"] < cur_start].reset_index(drop=True)
-    current_base = full_df[full_df["timestamp"] >= cur_start].reset_index(drop=True)
+    reference_df = full_df[full_df["timestamp"] < pd_datetime(cur_start)].reset_index(
+        drop=True
+    )
+    current_base = full_df[full_df["timestamp"] >= pd_datetime(cur_start)].reset_index(
+        drop=True
+    )
 
     feature_cols = [c for c in get_feature_columns() if c in full_df.columns]
     report = detect_drift(

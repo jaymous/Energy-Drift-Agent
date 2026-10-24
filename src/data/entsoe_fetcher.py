@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from utils import pd_datetime
+
 CACHE_PATH = Path("data/cache/entose_cache.parquet")
 
 
@@ -34,6 +36,8 @@ def fetch_demand(
     Returns:
         DataFrame containing the hourly demand data (in MW) and the corresponding timestamp starting from `start` and ends at `end`.
     """
+    start = pd_datetime(start)
+    end = pd_datetime(end)
     if use_cache and CACHE_PATH.exists():
         df = pd.read_parquet(CACHE_PATH)
         mask = (df["timestamp"] >= start) & (df["timestamp"] <= end)

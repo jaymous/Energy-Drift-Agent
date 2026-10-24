@@ -1,7 +1,9 @@
 import json
 import os
+from datetime import datetime
 
 import numpy as np
+import pandas as pd
 import requests
 
 
@@ -51,3 +53,10 @@ def call_llm(system: str, user: str, max_tokens: int = 600) -> str:
     )
     resp.raise_for_status()
     return resp.json()["content"][0]["text"]
+
+
+def pd_datetime(dt: datetime) -> pd.Timestamp:
+    """
+    convert a datetime object to pandas timestamp without timezone info
+    """
+    return pd.Timestamp(dt).tz_localize(None)
