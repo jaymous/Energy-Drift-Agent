@@ -16,7 +16,7 @@ import pandas as pd
 
 from utils import pd_datetime
 
-CACHE_PATH = Path("data/cache/entose_cache.parquet")
+ENERGY_CACHE_PATH = Path("data/cache/entose_cache.parquet")
 
 
 def fetch_demand(
@@ -38,8 +38,8 @@ def fetch_demand(
     """
     start = pd_datetime(start)
     end = pd_datetime(end)
-    if use_cache and CACHE_PATH.exists():
-        df = pd.read_parquet(CACHE_PATH)
+    if use_cache and ENERGY_CACHE_PATH.exists():
+        df = pd.read_parquet(ENERGY_CACHE_PATH)
         mask = (df["timestamp"] >= start) & (df["timestamp"] <= end)
         if mask.sum() > 0:
             cached_end = df[mask]["timestamp"].max()
@@ -173,13 +173,13 @@ def _cache(df: pd.DataFrame):
     data to the existing cache and drop duplicated data (check timestamps) and save it
     back to the cache file
     """
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if CACHE_PATH.exists():
-        existing = pd.read_parquet(CACHE_PATH)
+    ENERGY_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if ENERGY_CACHE_PATH.exists():
+        existing = pd.read_parquet(ENERGY_CACHE_PATH)
         df = (
             pd.concat([existing, df])
             .drop_duplicates("timestamp")
             .sort_values("timestamp")
         )
-    df.to_parquet(CACHE_PATH, index=False)
-    print(f"[entsoe] Cached {len(df)} rows to {CACHE_PATH}")
+    df.to_parquet(ENERGY_CACHE_PATH, index=False)
+    print(f"[entsoe] Cached {len(df)} rows to {ENERGY_CACHE_PATH}")

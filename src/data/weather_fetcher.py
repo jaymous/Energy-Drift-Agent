@@ -19,7 +19,7 @@ import requests
 
 from utils import pd_datetime
 
-CACHE_PATH = Path("data/cache/weather_cache.parquet")
+WEATHER_CACHE_PATH = Path("data/cache/weather_cache.parquet")
 
 # De Bilt - Netherlandsa reference weather station
 NL_LAT = 52.1
@@ -39,9 +39,9 @@ def fetch_weather(
     """
     start = pd_datetime(start)
     end = pd_datetime(end)
-    if use_cache and CACHE_PATH.exists():
+    if use_cache and WEATHER_CACHE_PATH.exists():
         # if cached data is within 2h of `end` datetime, just load cacheed data
-        df = pd.read_parquet(CACHE_PATH)
+        df = pd.read_parquet(WEATHER_CACHE_PATH)
         mask = (df["timestamp"] >= start) & (df["timestamp"] <= end)
         if mask.sum() > 0:
             cached_end = df[mask]["timestamp"].max()
@@ -138,15 +138,15 @@ def _generate_synthetic(start: datetime, end: datetime) -> pd.DataFrame:
 
 
 def _cache(df: pd.DataFrame):
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if CACHE_PATH.exists():
-        existing = pd.read_parquet(CACHE_PATH)
+    WEATHER_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if WEATHER_CACHE_PATH.exists():
+        existing = pd.read_parquet(WEATHER_CACHE_PATH)
         df = (
             pd.concat([existing, df])
             .drop_duplicates("timestamp")
             .sort_values("timestamp")
         )
-    df.to_parquet(CACHE_PATH, index=False)
+    df.to_parquet(WEATHER_CACHE_PATH, index=False)
 
 
 def get_current_weather_context(lat=NL_LAT, lon=NL_LON) -> dict:

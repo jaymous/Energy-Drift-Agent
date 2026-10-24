@@ -167,11 +167,11 @@ def simulate(
 
     """
     from agent.loop import run_overnight_loop
-    from data.entsoe_fetcher import fetch_demand
+    from data.entsoe_fetcher import ENERGY_CACHE_PATH, fetch_demand
     from data.feature_engineer import build_features, inject_drift
-    from data.weather_fetcher import fetch_weather
+    from data.weather_fetcher import WEATHER_CACHE_PATH, fetch_weather
 
-    # Verify baseline model exist first, if not run setup()
+    # Verify baseline model, data exist first, if not run setup()
     if not PERMANENT_MODEL_PATH.exists():
         raise FileNotFoundError(
             "No model found. Run setup first:\n python main.py setup"
@@ -179,6 +179,14 @@ def simulate(
     if not HOLDOUT_PATH.exists() or not BASELINE_INFO_PATH.exists():
         raise FileNotFoundError(
             "Holdout or baseline info missing. Re-run setp:]\npython main.py setup"
+        )
+    if not ENERGY_CACHE_PATH.exists():
+        raise FileNotFoundError(
+            f"No energy cache found in {ENERGY_CACHE_PATH}. Re-run setup:\npython3 main.py setup"
+        )
+    if not WEATHER_CACHE_PATH.exists():
+        raise FileNotFoundError(
+            f"No weather cache found in {WEATHER_CACHE_PATH}. Re-run setup:\npython3 main.py setup"
         )
 
     # Load saved baseline
