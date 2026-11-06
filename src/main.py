@@ -205,11 +205,13 @@ def simulate(
     print(f"\n[simulate] Simulating '{drift_type}' drift event")
 
     # Datetime objects for reference_data start, current_data_start and end
-    end = datetime.now(tz=ZoneInfo(user_tz)).replace(second=0, microsecond=0)
+    end = datetime.now(tz=ZoneInfo(user_tz)).replace(minute=0, second=0, microsecond=0)
     end = end.astimezone(tz=ZoneInfo(data_tz))
-    ref_start = (end - timedelta(days=n_days_history)).replace(second=0, microsecond=0)
+    ref_start = (end - timedelta(days=n_days_history)).replace(
+        minute=0, second=0, microsecond=0
+    )
     cur_start = (end - timedelta(days=current_window_days)).replace(
-        second=0, microsecond=0
+        minute=0, second=0, microsecond=0
     )
     # Build reference data (last N days)
     demand_df = fetch_demand(ref_start, end)
@@ -271,9 +273,11 @@ def monitor(
     # Datetime objects for reference_data start, current_data_start and end
     end = datetime.now(tz=ZoneInfo(user_tz)).replace(second=0, microsecond=0)
     end = end.astimezone(tz=ZoneInfo(data_tz))
-    ref_start = (end - timedelta(days=n_days_history)).replace(second=0, microsecond=0)
+    ref_start = (end - timedelta(days=n_days_history)).replace(
+        minute=0, second=0, microsecond=0
+    )
     cur_start = (end - timedelta(days=current_window_days)).replace(
-        second=0, microsecond=0
+        minute=0, second=0, microsecond=0
     )
     # Build reference data (last N days)
     demand_df = fetch_demand(ref_start, end)
