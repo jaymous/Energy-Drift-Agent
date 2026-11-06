@@ -16,7 +16,7 @@ import pandas as pd
 
 from utils import pd_datetime
 
-ENERGY_CACHE_PATH = Path("data/cache/entose_cache.parquet")
+ENERGY_CACHE_PATH = Path("data/cache/entsoe_cache.parquet")
 
 
 def fetch_demand(
