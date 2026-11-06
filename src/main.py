@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from utils import pd_datetime
+from utils import holidays_between_dates, pd_datetime
 
 HOLDOUT_PATH = Path("model/holdout_df.parquet")
 PERMANENT_MODEL_PATH = Path("model/saved_model.pkl")
@@ -80,9 +80,13 @@ def setup(
     start = end - timedelta(days=n_days_history)
 
     print(f"timezone: {data_tz}, start time: {start}, end time: {end}")
+
     demand_df = fetch_demand(start, end)
     weather_df = fetch_weather(start, end)
-    df = build_features(demand_df, weather_df)
+
+    # get the set of holidays between start and end dates
+    holidays = holidays_between_dates(start, end, country="NL")
+    df = build_features(demand_df, weather_df, holidays=holidays)
     print(f"[setup] Feature dataset: {len(df)} rows, {df.shape[1]} columns")
 
     # split with reference and current first then train/holdout split
@@ -216,7 +220,8 @@ def simulate(
     # Build reference data (last N days)
     demand_df = fetch_demand(ref_start, end)
     weather_df = fetch_weather(ref_start, end)
-    full_df = build_features(demand_df, weather_df)
+    holidays = holidays_between_dates(ref_start, end, country="NL")
+    full_df = build_features(demand_df, weather_df, holidays=holidays)
 
     # Split into reference and current batches
     reference_df = full_df[full_df["timestamp"] < pd_datetime(cur_start)].reset_index(
@@ -240,6 +245,7 @@ def simulate(
         current_df=current_df,
         holdout_df=holdout_df,
         user_tz=user_tz,
+        holidays=holidays,
     )
 
     print(f"\n [simulation] Don. Status: {run_log.get('status')}")
@@ -271,7 +277,7 @@ def monitor(
     from monitoring.drift_detector import detect_drift
 
     # Datetime objects for reference_data start, current_data_start and end
-    end = datetime.now(tz=ZoneInfo(user_tz)).replace(second=0, microsecond=0)
+    end = datetime.now(tz=ZoneInfo(user_tz)).replace(minute=0, second=0, microsecond=0)
     end = end.astimezone(tz=ZoneInfo(data_tz))
     ref_start = (end - timedelta(days=n_days_history)).replace(
         minute=0, second=0, microsecond=0
@@ -282,7 +288,9 @@ def monitor(
     # Build reference data (last N days)
     demand_df = fetch_demand(ref_start, end)
     weather_df = fetch_weather(ref_start, end)
-    full_df = build_features(demand_df, weather_df)
+
+    holidays = holidays_between_dates(ref_start, end, country="NL")
+    full_df = build_features(demand_df, weather_df, holidays=holidays)
 
     # Split into reference and current batches
     reference_df = full_df[full_df["timestamp"] < pd_datetime(cur_start)].reset_index(
@@ -299,6 +307,7 @@ def monitor(
         feature_cols=feature_cols,
         ref_target=reference_df[TARGET_COLUMN],
         cur_target=current_base[TARGET_COLUMN],
+        holidays=holidays,
     )
 
     # save and return report

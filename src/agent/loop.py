@@ -38,6 +38,7 @@ def run_overnight_loop(
     current_df: pd.DataFrame,
     holdout_df: pd.DataFrame,
     user_tz: str = "Asia/Singapore",
+    holidays: set, # holiays is a set of dates that are holidays in the Netherlands, used for warning checks later
     drift_report: Optional[DriftReport] = None,
     mlflow_logging: bool = True,
 ) -> dict:
@@ -137,6 +138,7 @@ def run_overnight_loop(
             cur_target=current_df[TARGET_COLUMN],
             baseline_mae=baseline_mae,
             current_mae=current_mae,
+            holidays=holidays,
         )
         drift_report.save()
 

@@ -60,3 +60,16 @@ def pd_datetime(dt: datetime) -> pd.Timestamp:
     convert a datetime object to pandas timestamp without timezone info
     """
     return pd.Timestamp(dt).tz_localize(None)
+
+
+def holidays_between_dates(start_date, end_date, country="NL"):
+    """
+    Returns a list of holidays between two dates for a given country.
+    """
+    import holidays
+
+    years_needed = range(start_date.year, end_date.year + 1)
+    holidays_obj = holidays.country_holidays(country, years=years_needed)
+    holidays_set = {date.strftime("%Y-%m-%d") for date in holidays_obj}
+
+    return holidays_set
