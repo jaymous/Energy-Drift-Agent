@@ -12,8 +12,10 @@ import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
-from utils import holidays_between_dates, pd_datetime
+
 import pandas as pd
+
+from utils import holidays_between_dates, pd_datetime
 
 REPORTS_PATH = Path("monitoring/reports")
 
@@ -271,13 +273,13 @@ def detect_drift(
     reference: pd.DataFrame,
     current: pd.DataFrame,
     feature_cols: list[str],
+    holidays: set,
     ref_target: Optional[pd.Series] = None,
     cur_target: Optional[pd.Series] = None,
     feature_importances: Optional[dict] = None,
     drift_threshold: Optional[float] = 0.05,
     baseline_mae: Optional[float] = None,
     current_mae: Optional[float] = None,
-    holidays: set,
 ) -> DriftReport:
     """
     Runs drift detection on feature columns.
@@ -391,7 +393,14 @@ def _ks_fallback(
 
 
 def _evidently(
-    ref, cur, feature_cols, ref_target, cur_target, threshold, timestamp, holidays,
+    ref,
+    cur,
+    feature_cols,
+    ref_target,
+    cur_target,
+    threshold,
+    timestamp,
+    holidays,
 ) -> DriftReport:
     # note that there are newer versions of evidently with different APIs, this was initially using 0.7.2 but has since been downgraded to 0.6.6 due to compatibility issues with how the
     # current code was written. In the future, we can upgrade to newer versions of of evidently,
