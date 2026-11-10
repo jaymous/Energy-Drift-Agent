@@ -115,7 +115,22 @@ def run_overnight_loop(
         print("\n [loop] Computing drift report...")
         feature_cols = get_feature_columns()
         feature_cols_available = [c for c in feature_cols if c in reference_df.columns]
-
+        datetime_features = [
+            "hour",
+            "day_of_week",
+            "month",
+            "day_of_year",
+            "is_weekend",
+            "is_holiday",
+            "hour_sin",
+            "hour_cos",
+            "month_sin",
+            "month_cos",
+            "timestamp",
+        ]
+        features_no_datetime = [
+            c for c in feature_cols_available if c not in datetime_features
+        ]  # no need to check drift on datetime features, they are expected to change over time (this also resolves the 0 standard deviation issue for 'is_holiday', 'month_sin', 'month_cos', 'month'))
         try:
             production_model = load()
             baseline_eval = evaluate(production_model, holdout_df)
@@ -131,9 +146,9 @@ def run_overnight_loop(
             )
 
         drift_report = detect_drift(
-            reference=reference_df[feature_cols_available],
-            current=current_df[feature_cols_available],
-            feature_cols=feature_cols_available,
+            reference=reference_df[features_no_datetime],
+            current=current_df[features_no_datetime],
+            feature_cols=features_no_datetime,
             ref_target=reference_df[TARGET_COLUMN],
             cur_target=current_df[TARGET_COLUMN],
             baseline_mae=baseline_mae,
