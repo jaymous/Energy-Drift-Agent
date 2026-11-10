@@ -419,42 +419,19 @@ def _evidently(
     else:
         col_map = ColumnMapping()
 
+    # 15% is used because when drift occurs (from inject_drift), more than 15% of features would have distribution shift
+    # while if it is data quality issue, only 13.6% of features would have distribution shift
+    # data quality shift is handled differently from the other types of drift, please refer to detect_drift function for more info!
     report = Report(
-        # 15% is used because when drift occurs (from inject_drift), more than 15% of features would have distribution shift
-        # while if it is data quality issue, only 13.6% of features would have distribution shift
-        # data quality shift is handled differently from the other types of drift, please refer to detect_drift function for more info!
         metrics=[DataDriftPreset(drift_share=0.15)]
     )  # report setting uses the DataDriftPreset
 
-    # Run report using evidently, but catch warnings and print them to console. This is because evidently may throw warnings when holidays are not present in the current data range, which is expected if the current data range is too short to include holidays. We want to inform the user of this, but not fail the drift detection process.
-    with warnings.catch_warnings(record=True) as captured:
-        warnings.filterwarnings(
-            "error",
-            category=RuntimeWarning
-        )
-        report.run(
-                reference_data=ref_df, current_data=cur_df, column_mapping=col_map # main run
-            )  # column map tells evidently which one is the target
-    if captured:
-        for warning in captured:
-            print(f"[drift] Evidently warning: {warning.message}")
+    report.run(
+        reference_data=ref_df,
+        current_data=cur_df,
+        column_mapping=col_map,  # main run
+    )  # column map tells evidently which one is the target
 
-        hol_dates_in_ref_range = 0
-        hol_dates_in_cur_range = 0
-        for date in holidays:
-            if pd_datetime(date) >= ref.index.min().dt.strftime("%Y-%m-%d") and pd_datetime(date) <= ref.index.max().dt.strftime("%Y-%m-%d"):
-                hol_dates_in_ref_range += 1
-            if pd_datetime(date) >= cur.index.min().dt.strftime("%Y-%m-%d") and pd_datetime(date) <= cur.index.max().dt.strftime("%Y-%m-%d"):
-                hol_dates_in_cur_range += 1
-
-        if hol_dates_in_ref_range > 0 and hol_dates_in_cur_range == 0:
-            print(f"""[drift] Warning: Holidays detected in reference data but not in current data. This is okay.
-                  current data may be missing holidays due to the date range being too short ({len(cur_df)} days) such that holidays are not within the current data range. Please check the current data range and ensure it includes holidays if applicable.""")
-
-        if hol_dates_in_ref_range == 0:
-
-            raise ValueError("""[drift] Warning: Holidays NOT detected in reference data. This is NOT okay. Please check that the reference data range contains holidays. If not, ensure reference date range is long enough to include holidays.""")
-    
     result = report.as_dict()
 
     drift_data = result["metrics"][0]["result"]
@@ -470,7 +447,7 @@ def _evidently(
                 drifted=data.get("drift_detected", False),
                 p_value=round(data.get("p_value", 1.0), 4),
                 stat_test=data.get("stattest_name", "unknown"),
-                ref_mean=round(float(ref[col].mean(), 4)),
+                ref_mean=round(float(ref[col].mean()), 4),
                 cur_mean=round(float(cur[col].mean()), 4),
                 mean_shift=round(float(cur[col].mean() - ref[col].mean()), 4),
                 ref_std=round(float(ref[col].std()), 4),
@@ -519,4 +496,3 @@ def load_latest_report() -> Optional[DriftReport]:
             continue
 
     return None
-
